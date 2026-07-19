@@ -1,0 +1,74 @@
+random_state: 42
+folds_path: artifacts/folds/fold_assignments.parquet
+calibration_path: data/calibration.f
+test_path: data/test.f
+article_metadata_path: artifacts/embeddings/qwen_06b/title_metadata.parquet
+qwen_calibration_embeddings: artifacts/embeddings/qwen_06b/calibration_query_embeddings_russian.npy
+qwen_test_embeddings: artifacts/embeddings/qwen_06b/test_query_embeddings_russian.npy
+output_dir: artifacts/features/centroids
+
+representations:
+  char:
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    min_df: 1
+    max_features: 60000
+    sublinear_tf: true
+  word:
+    analyzer: word
+    ngram_range: [1, 2]
+    min_df: 1
+    max_features: 50000
+    sublinear_tf: true
+
+prototypes:
+  thresholds: [4, 12, 30]
+  max_prototypes: 4
+  softmax_temperature: 0.08
+  experiments:
+    - name: single_unweighted
+      multiple: false
+      weighting: none
+      frequency_prior_exponent: 0.0
+    - name: single_weighted
+      multiple: false
+      weighting: inverse_labels
+      frequency_prior_exponent: 0.0
+    - name: multi_unweighted
+      multiple: true
+      weighting: none
+      frequency_prior_exponent: 0.0
+    - name: multi_weighted
+      multiple: true
+      weighting: inverse_labels_frequency
+      frequency_prior_exponent: 0.10
+  aggregations: [max, top2, softmax]
+  feature_variant: multi_weighted
+  feature_aggregation: max
+
+evaluation:
+  candidate_top_k: 100
+  centroid_space_weights:
+    - {qwen: 1.0, char: 0.0, word: 0.0}
+    - {qwen: 0.0, char: 1.0, word: 0.0}
+    - {qwen: 0.0, char: 0.0, word: 1.0}
+    - {qwen: 0.6, char: 0.2, word: 0.2}
+    - {qwen: 0.5, char: 0.3, word: 0.2}
+  fusion_methods: [min_max, z_score, rank_normalization, reciprocal_rank]
+  centroid_weights: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  reciprocal_rank_constant: 60
+
+retrieval:
+  bm25_calibration_candidates: artifacts/retrieval/bm25/calibration_candidates.jsonl
+  bm25_test_candidates: artifacts/retrieval/bm25/test_candidates.jsonl
+  all_calibration_candidates: artifacts/retrieval/qwen_06b/calibration_candidates.jsonl
+  all_test_candidates: artifacts/retrieval/qwen_06b/test_candidates.jsonl
+
+# Selected only from leakage-free random OOF calibration scores.
+selected:
+  centroid_configuration: combined_qwen0.6_char0.2_word0.2__multi_unweighted__max
+  fusion:
+    baseline: all_retrieval
+    normalization: min_max
+    centroid_weight: 0.8
+    retrieval_weight: 0.2

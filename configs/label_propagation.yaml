@@ -1,0 +1,78 @@
+random_state: 42
+folds_path: artifacts/folds/fold_assignments.parquet
+calibration_path: data/calibration.f
+test_path: data/test.f
+article_metadata_path: artifacts/embeddings/qwen_06b/title_metadata.parquet
+qwen_calibration_embeddings: artifacts/embeddings/qwen_06b/calibration_query_embeddings_russian.npy
+qwen_test_embeddings: artifacts/embeddings/qwen_06b/test_query_embeddings_russian.npy
+output_dir: artifacts/features/label_propagation
+
+representations:
+  char:
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    min_df: 1
+    max_features: 60000
+    sublinear_tf: true
+  word:
+    analyzer: word
+    ngram_range: [1, 2]
+    min_df: 1
+    max_features: 50000
+    sublinear_tf: true
+
+graphs:
+  spaces:
+    qwen: {qwen: 1.0, char: 0.0, word: 0.0}
+    char: {qwen: 0.0, char: 1.0, word: 0.0}
+    word: {qwen: 0.0, char: 0.0, word: 1.0}
+    combined: {qwen: 0.6, char: 0.2, word: 0.2}
+  k_values: [5, 10, 20, 30]
+  min_similarity: [0.0, 0.25]
+  mutual: [false, true]
+  self_loop_weight: 0.1
+
+propagation:
+  alpha: [0.8, 0.9, 0.95]
+  max_iterations: 100
+  tolerance: 0.00001
+  clamp_mode: hard
+  clamp_strength: 1.0
+
+feature_config:
+  graph_space: combined
+  k: 20
+  min_similarity: 0.25
+  mutual: true
+  alpha: 0.9
+
+evaluation:
+  candidate_top_k: 100
+  normalization_methods: [min_max, z_score, rank_normalization, reciprocal_rank]
+  pair_weights: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  three_channel_step: 0.1
+  retrieval_supervised_weights: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  reciprocal_rank_constant: 60
+  centroids_dir: artifacts/features/centroids
+  knn_dir: artifacts/features/knn
+
+# `feature_config` controls the stable raw feature columns and explanation
+# graph. The evaluator appends selected/fused scores from the best experiments.
+# Selected only from leakage-free random OOF calibration scores.
+selected:
+  propagation: combined_k20_a0.8
+  propagation_parameters:
+    graph_space: combined
+    k: 20
+    min_similarity: 0.25
+    mutual: true
+    alpha: 0.8
+  all_supervised:
+    normalization: min_max
+    knn_weight: 0.1
+    centroid_weight: 0.6
+    propagation_weight: 0.3
+  retrieval_supervised:
+    normalization: z_score
+    supervised_weight: 0.5
+    retrieval_weight: 0.5

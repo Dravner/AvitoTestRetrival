@@ -1,0 +1,13 @@
+[project]
+name = "avito-kb-retrieval"
+version = "1.0.0"
+description = "Reproducible hybrid retrieval and learning-to-rank pipeline"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"

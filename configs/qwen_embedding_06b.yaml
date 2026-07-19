@@ -1,0 +1,108 @@
+model:
+  model_name: Qwen/Qwen3-Embedding-0.6B
+  revision: 97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3
+  parameter_limit: 1000000000
+  license: Apache-2.0
+  source: https://huggingface.co/Qwen/Qwen3-Embedding-0.6B
+  cache_dir: .cache/huggingface
+  local_files_only: false
+  offline_after_download: true
+  trust_remote_code: false
+
+inference:
+  device: auto
+  dtype: bfloat16
+  batch_size: 16
+  min_batch_size: 1
+  max_length: 512
+  fulltext_max_length: 1024
+  normalize_embeddings: true
+  embedding_dimension: 1024
+  progress_bar: true
+  resume: true
+  output_dtype: float32
+
+instructions:
+  variants:
+    none:
+      use_query_instruction: false
+      query_instruction: ""
+    english:
+      use_query_instruction: true
+      query_instruction: "Given a customer-support query in Russian, retrieve the relevant knowledge-base articles that answer the query."
+    russian:
+      use_query_instruction: true
+      query_instruction: "По запросу пользователя службы поддержки на русском языке найдите релевантные статьи базы знаний, которые отвечают на его вопрос."
+
+aggregation:
+  chunk_score_threshold: 0.35
+  weighted_top3_weights: [0.6, 0.3, 0.1]
+  best_chunk_count: 3
+  default_weights:
+    qwen_title_cosine: 0.10
+    qwen_chunk_max: 0.70
+    qwen_chunk_second: 0.15
+    qwen_chunk_third: 0.05
+  experiments:
+    - name: title_only
+      weights:
+        qwen_title_cosine: 1.0
+    - name: fulltext_only
+      weights:
+        qwen_fulltext_cosine: 1.0
+    - name: best_chunk
+      weights:
+        qwen_chunk_max: 1.0
+    - name: top2_chunks
+      weights:
+        qwen_chunk_max: 0.8
+        qwen_chunk_second: 0.2
+    - name: top3_chunks
+      weights:
+        qwen_chunk_max: 0.6
+        qwen_chunk_second: 0.3
+        qwen_chunk_third: 0.1
+    - name: title_chunks
+      weights:
+        qwen_title_cosine: 0.10
+        qwen_chunk_max: 0.70
+        qwen_chunk_second: 0.15
+        qwen_chunk_third: 0.05
+    - name: rich
+      weights:
+        qwen_title_cosine: 0.10
+        qwen_chunk_max: 0.55
+        qwen_chunk_second: 0.10
+        qwen_chunk_weighted_top3: 0.20
+        qwen_chunk_margin: 0.05
+
+evaluation:
+  folds: 5
+  candidate_top_k: 100
+  score_fusion_methods: [min_max, z_score, rank_normalization, reciprocal_rank]
+  two_channel_dense_weights: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  three_channel_step: 0.1
+  reciprocal_rank_constant: 60
+
+# Selected only from deterministic 5-fold OOF evaluation on calibration.
+selected:
+  instruction: russian
+  dense_aggregation: best_chunk
+  dense_weights:
+    qwen_chunk_max: 1.0
+  fusion:
+    method: z_score
+    dense_weight: 0.7
+    bm25_weight: 0.1
+    char_weight: 0.2
+
+paths:
+  calibration_path: data/calibration.f
+  test_path: data/test.f
+  compliance_path: artifacts/model_compliance/qwen_embedding.json
+  embeddings_dir: artifacts/embeddings/qwen_06b
+  retrieval_dir: artifacts/retrieval/qwen_06b
+  bm25_index_dir: artifacts/retrieval/bm25/index
+  bm25_best_config: artifacts/retrieval/bm25/best_config.json
+  char_index_dir: artifacts/retrieval/char_tfidf
+  char_best_config: artifacts/retrieval/char_tfidf/best_config.json

@@ -1,0 +1,16 @@
+beautifulsoup4>=4.12,<5
+catboost>=1.2.7,<2
+huggingface-hub>=0.30,<2
+lxml>=5,<7
+numpy>=1.26,<3
+pandas>=2.1,<4
+psutil>=6,<8
+pyarrow>=15,<26
+PyYAML>=6,<7
+pytest>=8,<10
+safetensors>=0.5,<1
+scikit-learn>=1.5,<2
+snowballstemmer>=3,<4
+torch>=2.2,<3
+tqdm>=4.66,<5
+transformers>=4.51,<6

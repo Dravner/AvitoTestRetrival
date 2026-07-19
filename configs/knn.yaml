@@ -1,0 +1,48 @@
+random_state: 42
+folds_path: artifacts/folds/fold_assignments.parquet
+calibration_path: data/calibration.f
+test_path: data/test.f
+article_metadata_path: artifacts/embeddings/qwen_06b/title_metadata.parquet
+qwen_calibration_embeddings: artifacts/embeddings/qwen_06b/calibration_query_embeddings_russian.npy
+qwen_test_embeddings: artifacts/embeddings/qwen_06b/test_query_embeddings_russian.npy
+output_dir: artifacts/features/knn
+
+representations:
+  char:
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    min_df: 1
+    max_features: 60000
+    sublinear_tf: true
+  word:
+    analyzer: word
+    ngram_range: [1, 2]
+    min_df: 1
+    max_features: 50000
+    sublinear_tf: true
+
+experiments:
+  k_values: [1, 3, 5, 10, 20, 30]
+  voting: [uniform, similarity, similarity_squared, rank_discount]
+  min_similarity: [0.0, 0.25, 0.4]
+  space_weights:
+    qwen: {qwen: 1.0, char: 0.0, word: 0.0}
+    char: {qwen: 0.0, char: 1.0, word: 0.0}
+    word: {qwen: 0.0, char: 0.0, word: 1.0}
+    combined: {qwen: 0.6, char: 0.2, word: 0.2}
+
+feature_config:
+  k: 10
+  voting: rank_discount
+  min_similarity: 0.25
+  space_weights: {qwen: 0.6, char: 0.2, word: 0.2}
+
+# `feature_config` controls the stable raw feature columns. The evaluator
+# appends `selected_knn_score` from the best experiment below.
+# Selected only from leakage-free random OOF calibration scores.
+selected:
+  config: combined_k20_similarity_t0.25
+  k: 20
+  voting: similarity
+  min_similarity: 0.25
+  space_weights: {qwen: 0.6, char: 0.2, word: 0.2}

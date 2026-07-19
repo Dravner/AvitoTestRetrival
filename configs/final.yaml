@@ -1,0 +1,16 @@
+top_k: 10
+random_method: mean_softmax
+grouped_method: median_rank
+softmax_temperature: 1.0
+grouped_weight: 0.10
+expected_sha256: 7e923dc6b5b01f4fa5e1ceece6d9c9e9ae805ae20f9d5f665bfc8d0c12f76a6d
+
+paths:
+  test: data/test.f
+  articles: artifacts/corpus/articles_clean.jsonl
+  random_oof_scores: artifacts/ensemble/oof_model_scores.parquet
+  grouped_oof_scores: artifacts/ensemble/grouped_oof_model_scores.parquet
+  random_test_scores: artifacts/ensemble/test_model_scores.parquet
+  grouped_test_scores: artifacts/ensemble/grouped_test_model_scores.parquet
+  output_dir: artifacts/final
+  answer: answer.csv

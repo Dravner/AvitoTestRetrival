@@ -1,0 +1,112 @@
+pipeline:
+  name: avito_kb_hybrid_ltr
+  stop_on_error: true
+  report_path: artifacts/final/pipeline_report.md
+  final_submission: answer.csv
+
+required_inputs:
+  - data/articles.f
+  - data/calibration.f
+  - data/test.f
+
+stages:
+  - name: corpus
+    outputs:
+      - artifacts/corpus/articles_clean.jsonl
+      - artifacts/corpus/article_chunks.jsonl
+      - artifacts/corpus/corpus_stats.json
+    commands:
+      - [python3, scripts/build_corpus.py, --articles-path, data/articles.f, --config, configs/preprocessing.yaml, --output-dir, artifacts/corpus]
+
+  - name: bm25
+    outputs:
+      - artifacts/retrieval/bm25/index/manifest.json
+      - artifacts/retrieval/bm25/calibration_features.parquet
+      - artifacts/retrieval/bm25/test_features.parquet
+      - artifacts/retrieval/bm25/calibration_candidates.jsonl
+      - artifacts/retrieval/bm25/test_candidates.jsonl
+    commands:
+      - [python3, scripts/build_bm25_index.py, --corpus-dir, artifacts/corpus, --config, configs/bm25.yaml]
+      - [python3, scripts/evaluate_bm25.py, --calibration-path, data/calibration.f, --index-dir, artifacts/retrieval/bm25/index, --output-dir, artifacts/retrieval/bm25]
+      - [python3, scripts/retrieve_bm25_candidates.py, --queries-path, data/test.f, --index-dir, artifacts/retrieval/bm25/index, --output-dir, artifacts/retrieval/bm25, --split, test]
+
+  - name: char_tfidf
+    outputs:
+      - artifacts/retrieval/char_tfidf/index_manifest.json
+      - artifacts/retrieval/char_tfidf/calibration_features.parquet
+      - artifacts/retrieval/char_tfidf/test_features.parquet
+      - artifacts/retrieval/char_tfidf/calibration_candidates.jsonl
+      - artifacts/retrieval/char_tfidf/test_candidates.jsonl
+    commands:
+      - [python3, scripts/build_char_tfidf_index.py, --corpus-dir, artifacts/corpus, --config, configs/char_tfidf.yaml]
+      - [python3, scripts/evaluate_char_tfidf.py, --calibration-path, data/calibration.f, --index-dir, artifacts/retrieval/char_tfidf, --output-dir, artifacts/retrieval/char_tfidf, --config, configs/char_tfidf.yaml]
+      - [python3, scripts/retrieve_char_candidates.py, --queries-path, data/test.f, --index-dir, artifacts/retrieval/char_tfidf, --output-dir, artifacts/retrieval/char_tfidf, --split, test, --bm25-index-dir, artifacts/retrieval/bm25/index]
+
+  - name: qwen_dense
+    heavy: true
+    outputs:
+      - artifacts/embeddings/qwen_06b/manifest.json
+      - artifacts/retrieval/qwen_06b/calibration_features.parquet
+      - artifacts/retrieval/qwen_06b/test_features.parquet
+      - artifacts/retrieval/qwen_06b/calibration_candidates.jsonl
+      - artifacts/retrieval/qwen_06b/test_candidates.jsonl
+    commands:
+      - [python3, scripts/validate_embedding_model.py, --config, configs/qwen_embedding_06b.yaml]
+      - [python3, scripts/encode_qwen_corpus.py, --corpus-dir, artifacts/corpus, --config, configs/qwen_embedding_06b.yaml]
+      - [python3, scripts/encode_qwen_queries.py, --calibration-path, data/calibration.f, --test-path, data/test.f, --config, configs/qwen_embedding_06b.yaml]
+      - [python3, scripts/evaluate_qwen_retrieval.py, --config, configs/qwen_embedding_06b.yaml]
+      - [python3, scripts/retrieve_qwen_candidates.py, --config, configs/qwen_embedding_06b.yaml]
+
+  - name: supervised_query_channels
+    outputs:
+      - artifacts/folds/fold_assignments.parquet
+      - artifacts/features/centroids/calibration_oof.parquet
+      - artifacts/features/centroids/calibration_grouped_oof.parquet
+      - artifacts/features/centroids/test.parquet
+      - artifacts/features/knn/calibration_oof.parquet
+      - artifacts/features/knn/calibration_grouped_oof.parquet
+      - artifacts/features/knn/test.parquet
+      - artifacts/features/label_propagation/calibration_oof.parquet
+      - artifacts/features/label_propagation/calibration_grouped_oof.parquet
+      - artifacts/features/label_propagation/test.parquet
+    commands:
+      - [python3, scripts/build_folds.py, --config, configs/folds.yaml]
+      - [python3, scripts/build_centroid_features.py, --config, configs/centroids.yaml]
+      - [python3, scripts/build_knn_features.py, --config, configs/knn.yaml]
+      - [python3, scripts/build_label_propagation_features.py, --config, configs/label_propagation.yaml]
+
+  - name: candidate_pools
+    outputs:
+      - artifacts/candidates/random.jsonl
+      - artifacts/candidates/grouped.jsonl
+      - artifacts/candidates/test.jsonl
+      - artifacts/candidates/metrics.json
+    commands:
+      - [python3, scripts/build_candidate_pools.py, --config, configs/candidates.yaml]
+
+  - name: ltr_dataset
+    outputs:
+      - artifacts/ltr/datasets/calibration_random.parquet
+      - artifacts/ltr/datasets/calibration_grouped.parquet
+      - artifacts/ltr/datasets/test.parquet
+      - artifacts/ltr/leakage_audit.json
+    commands:
+      - [python3, scripts/build_ltr_dataset.py, --config, configs/ltr.yaml]
+
+  - name: fold_seed_ensemble
+    outputs:
+      - artifacts/ensemble/oof_model_scores.parquet
+      - artifacts/ensemble/grouped_oof_model_scores.parquet
+      - artifacts/ensemble/test_model_scores.parquet
+      - artifacts/ensemble/grouped_test_model_scores.parquet
+      - artifacts/ensemble/training_manifest.json
+    commands:
+      - [python3, scripts/train_ensemble.py, --config, configs/ensemble.yaml]
+
+  - name: final_answer
+    outputs:
+      - artifacts/final/metrics.json
+      - artifacts/final/answer.csv
+      - answer.csv
+    commands:
+      - [python3, scripts/build_final_answer.py, --config, configs/final.yaml]

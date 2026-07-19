@@ -1,0 +1,34 @@
+random_state: 42
+primary_fold_column: random_fold
+grouped_fold_column: grouped_fold
+article_count: 793
+
+paths:
+  calibration: data/calibration.f
+  test: data/test.f
+  folds: artifacts/folds/fold_assignments.parquet
+  articles: artifacts/corpus/articles_clean.jsonl
+  chunks: artifacts/corpus/article_chunks.jsonl
+  links: artifacts/corpus/article_links.json
+  output_dir: artifacts/ltr
+
+sources:
+  retrieval:
+    calibration: artifacts/retrieval/qwen_06b/calibration_features.parquet
+    test: artifacts/retrieval/qwen_06b/test_features.parquet
+  centroids:
+    random: artifacts/features/centroids/calibration_oof.parquet
+    grouped: artifacts/features/centroids/calibration_grouped_oof.parquet
+    test: artifacts/features/centroids/test.parquet
+  knn:
+    random: artifacts/features/knn/calibration_oof.parquet
+    grouped: artifacts/features/knn/calibration_grouped_oof.parquet
+    test: artifacts/features/knn/test.parquet
+  propagation:
+    random: artifacts/features/label_propagation/calibration_oof.parquet
+    grouped: artifacts/features/label_propagation/calibration_grouped_oof.parquet
+    test: artifacts/features/label_propagation/test.parquet
+  candidate_pools:
+    random: artifacts/candidates/random.jsonl
+    grouped: artifacts/candidates/grouped.jsonl
+    test: artifacts/candidates/test.jsonl

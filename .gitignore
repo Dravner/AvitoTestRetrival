@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Input data supplied by the checker
+data/*.f
+candidate_public/
+
+# Local model weights and generated outputs
+.cache/
+artifacts/
+catboost_info/
+*.cbm
+*.npy
+*.npz
+*.parquet
+*.sqlite
+*.tmp
+
+# Keep the validated final submission
+!answer.csv

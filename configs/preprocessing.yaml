@@ -1,0 +1,13 @@
+html:
+  parser: lxml
+  preserve_image_alt: true
+
+chunking:
+  min_tokens: 180
+  target_tokens: 240
+  max_tokens: 300
+  overlap_min_tokens: 40
+  overlap_target_tokens: 50
+  overlap_max_tokens: 60
+  min_chunk_tokens: 5
+

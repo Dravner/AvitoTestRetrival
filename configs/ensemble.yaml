@@ -1,0 +1,31 @@
+folds: 5
+seeds: [42, 52, 62]
+top_k: 10
+random_state: 42
+thread_count: 8
+
+reproducibility:
+  python_seed: 42
+  numpy_seed: 42
+  pytorch_seed: 42
+  catboost_seeds: [42, 52, 62]
+  clustering_seed: 42
+  negative_sampling_seed: 42
+
+paths:
+  calibration: data/calibration.f
+  test: data/test.f
+  articles: data/articles.f
+  folds: artifacts/folds/fold_assignments.parquet
+  selected_ltr_config: configs/ltr_selected.json
+  calibration_random_dataset: artifacts/ltr/datasets/calibration_random.parquet
+  calibration_grouped_dataset: artifacts/ltr/datasets/calibration_grouped.parquet
+  test_dataset: artifacts/ltr/datasets/test.parquet
+  output_dir: artifacts/ensemble
+
+training:
+  early_stopping_rounds: 50
+
+grouped_cv:
+  enabled: true
+  save_test_scores: true

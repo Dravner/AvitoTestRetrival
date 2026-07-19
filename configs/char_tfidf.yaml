@@ -1,0 +1,103 @@
+normalization:
+  lowercase: true
+  normalize_yo: true
+  preserve_placeholders: true
+  preserve_numbers: true
+
+aggregation:
+  chunk_score_threshold: 0.15
+  best_chunk_count: 3
+  weights:
+    char_title_score: 0.35
+    char_fulltext_score: 0.25
+    char_chunk_max: 0.8
+    char_chunk_second: 0.1
+    char_chunk_mean_top3: 0.1
+
+index_variants:
+  - name: char_wb_2_5
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    sublinear_tf: false
+    min_df: 1
+    max_features: 120000
+  - name: char_wb_3_5
+    analyzer: char_wb
+    ngram_range: [3, 5]
+    sublinear_tf: false
+    min_df: 1
+    max_features: 120000
+  - name: char_2_5
+    analyzer: char
+    ngram_range: [2, 5]
+    sublinear_tf: false
+    min_df: 1
+    max_features: 120000
+  - name: char_wb_2_5_sublinear
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    sublinear_tf: true
+    min_df: 1
+    max_features: 120000
+  - name: char_wb_2_5_min_df_2
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    sublinear_tf: false
+    min_df: 2
+    max_features: 120000
+  - name: char_wb_2_5_max_60000
+    analyzer: char_wb
+    ngram_range: [2, 5]
+    sublinear_tf: false
+    min_df: 1
+    max_features: 60000
+
+evaluation:
+  candidate_top_k: 100
+  batch_size: 64
+  aggregation_experiments:
+    - name: title_only
+      weights:
+        char_title_score: 1.0
+    - name: fulltext_only
+      weights:
+        char_fulltext_score: 1.0
+    - name: chunks_only
+      weights:
+        char_chunk_max: 1.0
+    - name: title_chunks
+      weights:
+        char_title_score: 0.5
+        char_chunk_max: 1.0
+    - name: title_fulltext_chunks
+      weights:
+        char_title_score: 0.35
+        char_fulltext_score: 0.25
+        char_chunk_max: 0.8
+    - name: rich
+      weights:
+        char_title_score: 0.35
+        char_fulltext_score: 0.25
+        char_chunk_max: 0.8
+        char_chunk_second: 0.1
+        char_chunk_mean_top3: 0.1
+        char_chunk_count_above_threshold: 0.01
+    - name: context
+      weights:
+        char_title_score: 0.3
+        char_chunk_context_max: 1.0
+  fusion:
+    score_weights: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    rank_weights: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    rank_constants: [0, 10, 60]
+
+# Filled from calibration after the experiment sweep. The evaluation script
+# also writes the exact selected values to artifacts/retrieval/char_tfidf/.
+selected:
+  standalone_index_variant: char_wb_2_5_max_60000
+  standalone_char_experiment: chunks_only
+  index_variant: char_wb_2_5
+  char_experiment: chunks_only
+  fusion_method: normalized_score
+  char_weight: 0.7
+  rank_constant: null

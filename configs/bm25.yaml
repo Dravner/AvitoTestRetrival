@@ -1,0 +1,82 @@
+tokenizers:
+  raw:
+    lowercase: true
+    normalize_yo: true
+    preserve_numbers: true
+    preserve_placeholders: true
+    hyphen_mode: both
+    min_token_length: 1
+    keep_short_tokens: [а, в, к, о, с, у, я]
+    use_stopwords: false
+    stopwords: []
+    stemming: false
+  stemmed:
+    lowercase: true
+    normalize_yo: true
+    preserve_numbers: true
+    preserve_placeholders: true
+    hyphen_mode: both
+    min_token_length: 1
+    keep_short_tokens: [а, в, к, о, с, у, я]
+    use_stopwords: false
+    stopwords: []
+    stemming: true
+
+bm25:
+  k1: 1.5
+  b: 0.75
+  delta: 1.0
+  min_document_frequency: 1
+  idf_mode: lucene
+  top_k: 100
+
+aggregation:
+  chunk_score_threshold: 1.0
+  best_chunk_count: 3
+  weights:
+    bm25_title_score: 0.7
+    bm25_fulltext_score: 0.35
+    bm25_chunk_max: 1.0
+
+evaluation:
+  candidate_top_k: 100
+  selection_tokenizer: raw
+  bm25_plus_deltas: [0.1, 0.25, 0.5, 1.0]
+  experiments:
+    - name: title_only
+      weights:
+        bm25_title_score: 1.0
+    - name: fulltext_only
+      weights:
+        bm25_fulltext_score: 1.0
+    - name: chunks_only
+      weights:
+        bm25_chunk_max: 1.0
+    - name: title_chunks
+      weights:
+        bm25_title_score: 0.7
+        bm25_chunk_max: 1.0
+    - name: title_fulltext_chunks
+      weights:
+        bm25_title_score: 0.7
+        bm25_fulltext_score: 0.35
+        bm25_chunk_max: 1.0
+    - name: title_chunk_rich
+      weights:
+        bm25_title_score: 0.7
+        bm25_chunk_max: 0.8
+        bm25_chunk_second: 0.15
+        bm25_chunk_mean_top3: 0.15
+        bm25_chunk_count_above_threshold: 0.02
+    - name: title_fulltext_chunk_rich
+      weights:
+        bm25_title_score: 0.7
+        bm25_fulltext_score: 0.35
+        bm25_chunk_max: 0.8
+        bm25_chunk_second: 0.15
+        bm25_chunk_mean_top3: 0.15
+        bm25_chunk_count_above_threshold: 0.02
+    - name: title_chunk_context
+      weights:
+        bm25_title_score: 0.5
+        bm25_chunk_context_max: 1.0

@@ -1,0 +1,5 @@
+folds: 5
+random_state: 42
+group_clusters: 50
+calibration_path: data/calibration.f
+output_dir: artifacts/folds

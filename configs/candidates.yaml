@@ -1,0 +1,22 @@
+paths:
+  calibration: data/calibration.f
+  test: data/test.f
+  output_dir: artifacts/candidates
+
+pool_size: 100
+supervised_top_k: 50
+final_supervised_top_k: 80
+
+channels:
+  bm25:
+    calibration: artifacts/retrieval/bm25/calibration_candidates.jsonl
+    test: artifacts/retrieval/bm25/test_candidates.jsonl
+    top_k: 80
+  char:
+    calibration: artifacts/retrieval/char_tfidf/calibration_candidates.jsonl
+    test: artifacts/retrieval/char_tfidf/test_candidates.jsonl
+    top_k: 80
+  qwen_dense:
+    calibration: artifacts/retrieval/qwen_06b/calibration_candidates.jsonl
+    test: artifacts/retrieval/qwen_06b/test_candidates.jsonl
+    top_k: 80
